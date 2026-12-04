@@ -47,7 +47,6 @@ public class HudRenderer {
 
     private final Int2ObjectMap<FontHolder> fontsInUse = new Int2ObjectOpenHashMap<>();
     private final LoadingCache<Integer, FontHolder> fontCache = CacheBuilder.newBuilder()
-        .maximumSize(4)
         .expireAfterAccess(Duration.ofMinutes(10))
         .removalListener(notification -> {
             if (notification.wasEvicted())
@@ -70,9 +69,11 @@ public class HudRenderer {
 
         graphics.nextStratum();
 
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(1.0f / mc.getWindow().getGuiScale());
+
         if (!hud.hasCustomFont()) {
-            VanillaTextRenderer.INSTANCE.scaleIndividually = true;
-            VanillaTextRenderer.INSTANCE.begin();
+            VanillaTextRenderer.INSTANCE.begin(graphics);
         }
     }
 
@@ -86,7 +87,7 @@ public class HudRenderer {
 
                 if (fontHolder.visited) {
                     MeshRenderer.begin()
-                        .attachments(mc.getMainRenderTarget())
+                        .attachments(mc.gameRenderer.mainRenderTarget())
                         .pipeline(MeteorRenderPipelines.UI_TEXT)
                         .mesh(fontHolder.getMesh())
                         .sampler("u_Texture", fontHolder.font.texture.getTextureView(), fontHolder.font.texture.getSampler())
@@ -105,6 +106,8 @@ public class HudRenderer {
 
         for (Runnable task : postTasks) task.run();
         postTasks.clear();
+
+        graphics.pose().popMatrix();
 
         graphics.nextStratum();
 
@@ -172,7 +175,7 @@ public class HudRenderer {
 
         if (hud.hasCustomFont()) {
             double width = getFont(scale).getWidth(text, text.length());
-            return (width + (shadow ? 1 : 0)) * (scale == -1 ? hud.getTextScale() : scale) + (shadow ? 1 : 0);
+            return width * (scale == -1 ? hud.getTextScale() : scale) + (shadow ? 1 : 0);
         }
 
         VanillaTextRenderer.INSTANCE.scale = (scale == -1 ? hud.getTextScale() : scale) * 2;
@@ -214,11 +217,11 @@ public class HudRenderer {
     }
 
     public void item(ItemStack itemStack, int x, int y, float scale, boolean overlay, String countOverlay) {
-        RenderUtils.drawItem(graphics, itemStack, x, y, scale, overlay, countOverlay, true);
+        RenderUtils.drawItem(graphics, itemStack, x, y, scale, overlay, countOverlay, false);
     }
 
     public void item(ItemStack itemStack, int x, int y, float scale, boolean overlay) {
-        RenderUtils.drawItem(graphics, itemStack, x, y, scale, overlay);
+        RenderUtils.drawItem(graphics, itemStack, x, y, scale, overlay, null, false);
     }
 
     public void entity(LivingEntity entity, int x, int y, int width, int height, float yaw, float pitch) {
@@ -241,8 +244,8 @@ public class HudRenderer {
         entity.yBodyRot = previousBodyYaw;
         entity.setYRot(previousYaw);
         entity.setXRot(previousPitch);
-        entity.yHeadRot = lastLastHeadYaw;
-        entity.yHeadRotO = lastHeadYaw;
+        entity.yHeadRot = lastHeadYaw;
+        entity.yHeadRotO = lastLastHeadYaw;
 
         float s = 1.0f / mc.getWindow().getGuiScale();
         int x1 = (int) (x * s);

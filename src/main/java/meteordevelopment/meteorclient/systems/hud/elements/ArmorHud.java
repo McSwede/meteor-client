@@ -11,6 +11,7 @@ import meteordevelopment.meteorclient.systems.hud.Hud;
 import meteordevelopment.meteorclient.systems.hud.HudElement;
 import meteordevelopment.meteorclient.systems.hud.HudElementInfo;
 import meteordevelopment.meteorclient.systems.hud.HudRenderer;
+import meteordevelopment.meteorclient.utils.render.DisplayItemUtils;
 import meteordevelopment.meteorclient.utils.render.color.SettingColor;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -151,6 +152,10 @@ public class ArmorHud extends HudElement {
 
             double armorX, armorY;
 
+            boolean durabilityText = durability.get() != Durability.Bar && durability.get() != Durability.None;
+            TextRenderer textRenderer = TextRenderer.get();
+            if (durabilityText) textRenderer.begin(renderer.graphics, Hud.get().getTextScale());
+
             for (int position = 0; position < 4; position++) {
                 ItemStack itemStack = armor[position];
 
@@ -164,7 +169,7 @@ public class ArmorHud extends HudElement {
 
                 renderer.item(itemStack, (int) armorX, (int) armorY, getScale(), (itemStack.isDamageableItem() && durability.get() == Durability.Bar));
 
-                if (itemStack.isDamageableItem() && durability.get() != Durability.Bar && durability.get() != Durability.None) {
+                if (durabilityText && itemStack.isDamageableItem()) {
                     String message = switch (durability.get()) {
                         case Total -> Integer.toString(itemStack.getMaxDamage() - itemStack.getDamageValue());
                         case Percentage ->
@@ -172,34 +177,37 @@ public class ArmorHud extends HudElement {
                         default -> "err";
                     };
 
-                    double messageWidth = renderer.textWidth(message);
+                    double messageWidth = textRenderer.getWidth(message, durabilityShadow.get());
+                    double messageHeight = textRenderer.getHeight(durabilityShadow.get());
 
                     if (orientation.get() == Orientation.Vertical) {
                         armorX = x + 8 * getScale() - messageWidth / 2.0;
-                        armorY = y + (18 * position * getScale()) + (18 * getScale() - renderer.textHeight());
+                        armorY = y + (18 * position * getScale()) + (18 * getScale() - messageHeight);
                     } else {
                         armorX = x + 18 * position * getScale() + 8 * getScale() - messageWidth / 2.0;
-                        armorY = y + (getHeight() - renderer.textHeight());
+                        armorY = y + (getHeight() - messageHeight);
                     }
 
-                    TextRenderer.get().render(message, armorX, armorY, durabilityColor.get(), durabilityShadow.get());
+                    textRenderer.render(message, armorX, armorY, durabilityColor.get(), durabilityShadow.get());
                 }
             }
+
+            if (durabilityText) textRenderer.end();
         });
     }
 
     private ItemStack getItem(EquipmentSlot slot) {
         if (isInEditor()) {
             return switch (slot.getIndex()) {
-                case 3 -> Items.NETHERITE_HELMET.getDefaultInstance();
-                case 2 -> Items.NETHERITE_CHESTPLATE.getDefaultInstance();
-                case 1 -> Items.NETHERITE_LEGGINGS.getDefaultInstance();
-                default -> Items.NETHERITE_BOOTS.getDefaultInstance();
+                case 3 -> DisplayItemUtils.toStack(Items.NETHERITE_HELMET);
+                case 2 -> DisplayItemUtils.toStack(Items.NETHERITE_CHESTPLATE);
+                case 1 -> DisplayItemUtils.toStack(Items.NETHERITE_LEGGINGS);
+                default -> DisplayItemUtils.toStack(Items.NETHERITE_BOOTS);
             };
         }
 
         ItemStack stack = mc.player.getItemBySlot(slot);
-        return stack.isEmpty() && showEmpty.get() ? Items.BARRIER.getDefaultInstance() : stack;
+        return stack.isEmpty() && showEmpty.get() ? DisplayItemUtils.toStack(Items.BARRIER) : stack;
     }
 
     private float getScale() {

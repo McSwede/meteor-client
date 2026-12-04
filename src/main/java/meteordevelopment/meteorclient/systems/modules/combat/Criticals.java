@@ -17,9 +17,8 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.entity.EntityUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.MaceItem;
@@ -61,8 +60,8 @@ public class Criticals extends Module {
         .build()
     );
 
-    private ServerboundInteractPacket attackPacket;
-    private ServerboundSwingPacket swingPacket;
+    private ServerboundAttackPacket attackPacket;
+    private ServerboundPunchPacket swingPacket;
     private boolean sendPackets;
     private int sendTimer;
     private double lastY;
@@ -116,10 +115,10 @@ public class Criticals extends Module {
                     case Jump, MiniJump -> {
                         if (!sendPackets) {
                             sendPackets = true;
-                            attackPacket = (ServerboundInteractPacket) event.packet;
+                            attackPacket = (ServerboundAttackPacket) event.packet;
 
                             if (mode.get() == Mode.Jump) {
-                                mc.player.isJumping();
+                                mc.player.jumpFromGround();
                                 waitingForPeak = true;
                                 lastY = mc.player.getY();
                             } else {
@@ -131,11 +130,11 @@ public class Criticals extends Module {
                     }
                 }
             }
-        } else if (event.packet instanceof ServerboundSwingPacket serverboundSwingPacket && mode.get() != Mode.Packet) {
+        } else if (event.packet instanceof ServerboundPunchPacket serverboundPunchPacket && mode.get() != Mode.Packet) {
             if (skipCrit()) return;
 
             if (sendPackets && swingPacket == null) {
-                swingPacket = serverboundSwingPacket;
+                swingPacket = serverboundPunchPacket;
                 event.cancel();
             }
         }
