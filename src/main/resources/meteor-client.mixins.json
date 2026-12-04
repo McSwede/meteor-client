@@ -43,7 +43,6 @@
     "BundleItemMixin",
     "BundleMouseActionsMixin",
     "CameraMixin",
-    "CapabilityTrackerMixin",
     "ChatComponentAccessor",
     "ChatComponentMixin",
     "ChatHudLineConsumerMixin",
@@ -198,8 +197,7 @@
     "VulkanCommandEncoderMixin",
     "VulkanDeviceMixin",
     "WebBlockMixin",
-    "WorldBorderMixin",
-    "YggdrasilMinecraftSessionServiceAccessor"
+    "WorldBorderMixin"
   ],
   "injectors": {
     "defaultRequire": 1
